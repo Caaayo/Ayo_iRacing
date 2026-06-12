@@ -88,3 +88,33 @@ def load_session(path: str, cache: bool = True) -> pd.DataFrame:
         f"{len(df) / 60:.1f}s"
     )
     return df
+
+# ── session_info ──────────────────────────────────────
+# ──────────────────────────────────────────────────────
+
+def session_info(path: str) -> dict:
+    """
+    Return lightweight metadata about a session without loading the full DataFrame. Useful for populating UI elements before analysis begins.
+    """
+
+    path = Path(path)
+
+    # ── Open and read header only ─────────────────────────────────────────
+    ibt = pyirsdk.IBT()
+    ibt.open(str(path))
+
+    num_channels = len(ibt.var_headers) if ibt.var_headers else 0
+
+    # Sample count and duration
+    num_samples = len(ibt["SessionTime"] or [])
+    duration_s = round(num_samples / 60, 1)
+    
+    ibt.close()
+
+    return {
+            "filename":     path.name,
+            "file_size_mb": round(path.stat().st_size / 1_048_576, 2),
+            "num_channels": num_channels,
+            "num_samples":  num_samples,
+            "duration_s":   duration_s,
+    }
